@@ -1,0 +1,36 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The terrain is too large for git, so it is kept as a release file.
+      - name: Add the terrain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download dem-v1 --pattern dem_mne.tif --dir app
+          echo "2dfe68f569f3dfbe14ea8078736a71840c608f83f6a5fe4142542ac1aea92f06  app/dem_mne.tif" | sha256sum --check
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app
+      - id: deployment
+        uses: actions/deploy-pages@v5
